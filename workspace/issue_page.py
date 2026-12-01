@@ -7,6 +7,39 @@ from issue.issued_cards import IssuedSet
 from workspace.cards import action_form, hidden, notice
 
 
+def render_practice_issue_form(lesson: Lesson, states: Sequence[IssueEligibility]) -> str:
+    choices = []
+    for state in states:
+        cue = state.card.cue
+        ready = state.ready
+        status = '可开练习' if ready else '待归属 · 暂不可开'
+        disabled = '' if ready else ' disabled'
+        choices.append(
+            '<label class="practice-choice" data-practice-card="'
+            f'{cue.card_id}" data-practice-ready="{"yes" if ready else "no"}">'
+            f'<input type="checkbox" name="cards" value="{cue.card_id}" checked{disabled}> '
+            f'{escape(cue.name)} · 原卡 {cue.card_id} · {status} '
+            '<span class="omit-permission">'
+            f'<label><input type="checkbox" name="omit_first" value="{cue.card_id}"> '
+            '获准省首字（可读全文或省略首个码点）</label></span></label>'
+        )
+    fields = (
+        hidden('lesson', lesson.lesson_id)
+        + hidden('mode', 'practice')
+        + '<fieldset><legend>参加连读练习的原卡（沿用当前领读顺序冻结）</legend>'
+        + ''.join(choices)
+        + '</fieldset>'
+    )
+    return (
+        '<section id="practice-launch"><h2>开连读练习</h2>'
+        '<p>为同班所选原卡开通连读练习：沿用上方签发资格与当前领读顺序，'
+        '冻结原卡号、当次正文和逐卡省首字许可。每张勾选的原卡可再单独勾省首字许可；'
+        '开通后凭练习号交无分隔实录并逐卡核认，规则见练习页。</p>'
+        + action_form('practice-issue', '/issue', fields, '开连读练习')
+        + '</section>'
+    )
+
+
 def render_issue_page(lesson: Lesson, states: Sequence[IssueEligibility], message: str = '') -> str:
     choices = []
     for state in states:
@@ -20,7 +53,11 @@ def render_issue_page(lesson: Lesson, states: Sequence[IssueEligibility], messag
             f'{escape(cue.name)} · 原卡 {cue.card_id} · {status}</label>'
         )
     form = action_form('issue', '/issue', hidden('lesson', lesson.lesson_id) + ''.join(choices), '签发所选原卡')
-    return f'<h1>签发 · {escape(lesson.title)}</h1>{notice(message)}{form}'
+    return (
+        f'<h1>签发 · {escape(lesson.title)}</h1>{notice(message)}'
+        f'<section id="ordinary-issue"><h2>普通签发</h2>{form}</section>'
+        + render_practice_issue_form(lesson, states)
+    )
 
 
 def render_issue_result(issued: IssuedSet) -> str:

@@ -94,5 +94,42 @@ CREATE TABLE IF NOT EXISTS issued_cards (
     PRIMARY KEY (number, position),
     UNIQUE (number, card_id)
 );
+CREATE TABLE IF NOT EXISTS practice_sets (
+    practice_number INTEGER PRIMARY KEY,
+    lesson_id TEXT NOT NULL REFERENCES lessons(lesson_id),
+    locked INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1)),
+    transcript TEXT,
+    finished INTEGER NOT NULL DEFAULT 0 CHECK (finished IN (0, 1)),
+    result_number INTEGER
+);
+CREATE TABLE IF NOT EXISTS practice_cards (
+    practice_number INTEGER NOT NULL REFERENCES practice_sets(practice_number),
+    position INTEGER NOT NULL CHECK (position >= 1),
+    card_id INTEGER NOT NULL REFERENCES cues(card_id),
+    name TEXT NOT NULL,
+    body TEXT NOT NULL,
+    omit_first INTEGER NOT NULL DEFAULT 0 CHECK (omit_first IN (0, 1)),
+    PRIMARY KEY (practice_number, position),
+    UNIQUE (practice_number, card_id)
+);
+CREATE TABLE IF NOT EXISTS practice_cuts (
+    practice_number INTEGER NOT NULL REFERENCES practice_sets(practice_number),
+    boundary INTEGER NOT NULL CHECK (boundary >= 1),
+    offset INTEGER NOT NULL CHECK (offset >= 1),
+    PRIMARY KEY (practice_number, boundary)
+);
+CREATE TABLE IF NOT EXISTS practice_credits (
+    practice_number INTEGER NOT NULL REFERENCES practice_sets(practice_number),
+    card_id INTEGER NOT NULL,
+    start_offset INTEGER NOT NULL CHECK (start_offset >= 0),
+    end_offset INTEGER NOT NULL CHECK (end_offset > start_offset),
+    PRIMARY KEY (practice_number, card_id),
+    FOREIGN KEY (practice_number, card_id)
+        REFERENCES practice_cards(practice_number, card_id)
+);
+CREATE TABLE IF NOT EXISTS practice_results (
+    result_number INTEGER PRIMARY KEY,
+    practice_number INTEGER NOT NULL UNIQUE REFERENCES practice_sets(practice_number)
+);
 
 COMMIT;

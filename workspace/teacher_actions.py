@@ -16,11 +16,24 @@ from proofs.resolution import locate_pending_span, resolve_replacement
 from proofs.separation import read_separation, separate_proof
 from workspace.cards import notice, render_card_page, render_order_page
 from workspace.forms import (
-    Fields, FormError, object_id, one, parse_edit_form, parse_guide_form, parse_issue_form,
-    parse_pair_form, parse_resolution_form, parse_separate_form,
+    Fields, FormError, object_id, one, parse_credit_cuts, parse_edit_form, parse_guide_form,
+    parse_issue_form, parse_practice_credit_form, parse_practice_issue_form,
+    parse_practice_record_form, parse_pair_form, parse_resolution_form, parse_separate_form,
 )
 from workspace.issue_page import render_issue_page, render_issue_result
+from workspace.practice_page import (
+    json_error,
+    practice_json,
+    render_practice_finished,
+    render_practice_lookup,
+    render_practice_opened,
+    render_practice_page,
+    render_practice_result,
+    result_json,
+)
 from workspace.proof_page import render_proof_page, render_resolution_page, render_separation_page
+from practice.partition import PracticeNotFound
+from practice.service import PracticeService
 
 
 class TeacherActions:
@@ -33,6 +46,7 @@ class TeacherActions:
         self.proofs = ProofStore(connection)
         self.pending = PendingStore(connection)
         self.issuer = IssueService(connection)
+        self.practices = PracticeService(connection)
 
     def guide_page(self, lesson_id: str) -> str:
         lesson = self.lessons.require_lesson(lesson_id)
@@ -118,5 +132,82 @@ class TeacherActions:
         return render_issue_page(lesson, states, message)
 
     def issue(self, fields: Fields) -> str:
+        mode_values = fields.get('mode', [])
+        mode = mode_values[0] if mode_values else ''
+        if mode == 'practice':
+            form = parse_practice_issue_form(fields)
+            practice = self.practices.open_practice(form.lesson, form.card_ids, form.omit_ids)
+            return render_practice_opened(practice)
+        if mode != '':
+            raise FormError('mode 只支持 practice；不带 mode 的提交按普通签发办理')
         lesson_id, card_ids = parse_issue_form(fields)
         return render_issue_result(self.issuer.issue_cards(lesson_id, card_ids))
+
+    def practice_lookup_page(self) -> str:
+        return render_practice_lookup(
+            self.practices.store.list_numbers(), self.practices.store.list_result_numbers()
+        )
+
+    def practice_page(self, number: int, message: str = '') -> str:
+        practice = self.practices.get(number)
+        state = self.practices.state(practice)
+        return render_practice_page(practice, state, message)
+
+    def practice_json_view(self, number: int) -> str:
+        practice = self.practices.get(number)
+        return practice_json(practice, self.practices.state(practice))
+
+    def practice_result_page(self, result_number: int) -> str:
+        practice, loaded_number = self.practices.result(result_number)
+        return render_practice_result(practice, loaded_number)
+
+    def practice_result_json_view(self, result_number: int) -> str:
+        practice, loaded_number = self.practices.result(result_number)
+        return result_json(practice, loaded_number)
+
+    def practice_record(self, fields: Fields) -> str:
+        number, transcript = parse_practice_record_form(fields)
+        practice = self.practices.record_transcript(number, transcript)
+        return self.practice_page(practice.number, '实录已收存固定。')
+
+    def practice_credit(self, fields: Fields) -> str:
+        form = parse_practice_credit_form(fields)
+        practice = self.practices.get(form.number)
+        cuts = parse_credit_cuts(fields, len(practice.cards))
+        outcome = self.practices.credit(
+            form.number, form.card_id, form.start, form.end, cuts
+        )
+        if outcome.replayed:
+            message = '同卡同区间的原核认已复领，未产生新核认项。'
+        elif outcome.locked and not practice.locked:
+            message = '已核认，并在首认时锁定整段划界；锁定后仍须逐卡核认。'
+        else:
+            card = outcome.practice.card(form.card_id)
+            message = (
+                f'已核认 {card.name if card else form.card_id} '
+                f'[{form.start}, {form.end})。'
+            )
+        return self.practice_page(outcome.practice.number, message)
+
+    def practice_finish(self, fields: Fields) -> str:
+        number = object_id(fields, 'number')
+        practice = self.practices.finish(number)
+        return render_practice_finished(practice)
+
+    def practice_error_page(self, fields: Fields, message: str) -> str:
+        raw_number = fields.get('number', [''])[0]
+        try:
+            number = int(raw_number)
+            if number >= 1:
+                practice = self.practices.get(number)
+                state = self.practices.state(practice)
+                return render_practice_page(practice, state, message)
+        except (FormError, ValueError, PracticeNotFound):
+            pass
+        return '<h1>连读练习未办理</h1>' + notice(message) + (
+            '<p><a href="/practice">打开练习查询</a> · <a href="/issue">回到签发页</a></p>'
+        )
+
+    @staticmethod
+    def practice_json_error(message: str) -> str:
+        return json_error(message)

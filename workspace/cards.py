@@ -24,6 +24,13 @@ button { background: #12594a; color: white; border: 0; border-radius: .3rem; pad
 .positions { display: flex; flex-wrap: wrap; gap: .3rem; margin: .7rem 0; }
 .positions span { border: 1px solid #c9d6ce; padding: .1rem .4rem; }
 .positions small { margin-inline-end: .35rem; color: #43584c; }
+.available { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.interval-chip { background: #e3efe9; color: #12594a; border: 1px solid #9fc3b6; border-radius: 999px; padding: .25rem .7rem; font-size: .95rem; }
+.interval-chip:hover { background: #cfe4db; }
+.credited { background: #e7f0e2; border-left: 4px solid #4a7c3a; padding: .5rem .8rem; }
+.lock-cuts { border: 1px dashed #9fc3b6; border-radius: .5rem; padding: .6rem 1rem; margin: .6rem 0; }
+.practice-choice { display: block; padding: .35rem 0; }
+button:disabled { background: #8aa39a; cursor: not-allowed; }
 [role=alert] { border-color: #a04727; }
 '''
 
@@ -34,7 +41,8 @@ def layout(content: str) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>青禾朗读提示卡工作台</title><style>' + _STYLE + '</style></head>'
         '<body><nav><a href="/">领读编排</a><a href="/issue">签发</a>'
-        '<a href="/read">按号领取</a></nav><main>' + content + '</main></body></html>'
+        '<a href="/read">按号领取</a><a href="/practice">连读练习</a></nav>'
+        '<main>' + content + '</main></body></html>'
     )
 
 
