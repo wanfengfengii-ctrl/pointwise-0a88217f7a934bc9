@@ -1,0 +1,8 @@
+{
+  "guide": {"keys": "jia yi bing"},
+  "pair": {"left": "jia", "right": "yi"},
+  "proof_edit": {"start": 1, "end": 4, "replacement": "轻声"},
+  "card_edit": {"card": "jia", "start": 0, "end": 1, "replacement": "现在请"},
+  "resolve": {"target": "yi"},
+  "issue": {"cards": ["yi", "jia"]}
+}

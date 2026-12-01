@@ -1,0 +1,10 @@
+{
+  "lesson_id": "qinghe-sat",
+  "title": "青禾社区周六朗读班",
+  "cues": [
+    {"key": "jia", "name": "甲 · 开句", "text": "先 慢"},
+    {"key": "yi", "name": "乙 · 接句", "text": "读 后"},
+    {"key": "bing", "name": "丙 · 收句", "text": "合读"}
+  ],
+  "order": ["jia", "yi", "bing"]
+}

@@ -1,0 +1,10 @@
+{
+  "lesson_id": "qinghe-together",
+  "title": "青禾连读练习班",
+  "cues": [
+    {"key": "jia", "name": "甲 · 开句", "text": "哈哈"},
+    {"key": "yi", "name": "乙 · 接句", "text": "哈哈"},
+    {"key": "bing", "name": "丙 · 收句", "text": "哈哈"}
+  ],
+  "order": ["jia", "yi", "bing"]
+}
